@@ -56,7 +56,10 @@
     "command": "bash ~/bin/claude-statusline"
   },
   "outputStyle": "Concise",
+  "language": "Traditional Chinese (zh-TW)",
   "autoMemoryEnabled": false,
   "theme": "dark-daltonized",
-  "language": "Traditional Chinese (zh-TW)"
+  "enabledPlugins": {
+    "feature-dev@claude-plugins-official": true
+  }
 }
