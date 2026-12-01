@@ -6,47 +6,25 @@
   "permissions": {
     "defaultMode": "auto"
   },
-  "model": "opus",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
   "statusLine": {
     "type": "command",
     "command": "bash ~/bin/claude-statusline"
   },
-  "enabledPlugins": {
-    "pyright-lsp@claude-plugins-official": true,
-    "feature-dev@claude-plugins-official": true,
-    "pr-review-toolkit@claude-plugins-official": true,
-    "swift-lsp@claude-plugins-official": true,
-    "gopls-lsp@claude-plugins-official": true,
-    "clangd-lsp@claude-plugins-official": true,
-    "typesafe@typesafe-ai": true,
-    "cc-plugin-you-should-know@builtin": true
-  },
-  "extraKnownMarketplaces": {
-    "typesafe-ai": {
-      "source": {
-        "source": "github",
-        "repo": "typesafe-ai/skills"
-      }
-    }
-  },
-  "outputStyle": "adhd",
-  "syntaxHighlightingDisabled": false,
-  "effortLevel": "low",
-  "modelSettings": {
-    "claude-fable-5": {
-      "effortLevel": "low"
-    },
-    "claude-fable-5-1": {
-      "effortLevel": "medium"
-    }
-  },
-  "advisorModel": "fable",
-  "tui": "fullscreen",
-  "skipDangerousModePermissionPrompt": true,
-  "skipWorkflowUsageWarning": true,
+  "outputStyle": "Concise",
+  "autoMemoryEnabled": false,
   "theme": "dark-daltonized",
-  "verbose": false,
-  "inputNeededNotifEnabled": true,
-  "agentPushNotifEnabled": true,
-  "skipAutoPermissionPrompt": true
+  "language": "Traditional Chinese (zh-TW)"
 }
