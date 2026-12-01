@@ -22,7 +22,6 @@ complete -F __start_kubectl k
 
 alias vdf='nvim -d'
 alias v='nvim -p'
-alias t='tmux -2 -u'
 alias f='nvim +Files'
 
 alias myip='ifconfig | grep "10\.\|192\.168" | cut -f2'
