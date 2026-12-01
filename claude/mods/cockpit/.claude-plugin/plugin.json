@@ -1,7 +1,7 @@
 {
   "name": "cockpit",
   "version": "0.2.0",
-  "description": "A band above the prompt with the 5h / 7d limits, token totals and cost",
+  "description": "A band above the prompt with the 5h / 7d limits (per-model weekly limits pinned on the 7d bar), token totals and cost",
   "types": "./types/index.d.ts",
   "author": {
     "name": "Ryder"

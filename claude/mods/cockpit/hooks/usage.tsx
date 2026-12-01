@@ -1,16 +1,23 @@
 import { atom, read, update } from 'claude-code'
-import type { Register } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
 
-import type { Snap, Win } from '../types'
+import type { Scoped, Snap, Win } from '../types'
 import { barCells, barRects, level, pack, rgb, TRACK } from './bar'
+import type { Pin } from './bar'
 
-const EMPTY: Snap = { five: null, seven: null, usd: null, tokIn: 0, tokOut: 0, tokCache: 0 }
+const EMPTY: Snap = { five: null, seven: null, scoped: [], usd: null, tokIn: 0, tokOut: 0, tokCache: 0 }
 const snap = atom({ plugin: 'cockpit', key: 'snap' } as const, EMPTY)
 
 
 const H = 3600_000
 /** The countdowns read in minutes, so a redraw every half minute keeps them current. */
 const TICK_MS = 30_000
+/**
+ * The per-model weekly windows (Fable's among them) never reach `session.measure`: the engine hands
+ * a mod only the 5h / 7d windows. They come from the usage endpoint, asked at most this often.
+ */
+const USAGE_MS = 90_000
+const USAGE_URL = 'https://api.anthropic.com/api/oauth/usage'
 const k = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : `${n}`)
 
 const left = (iso: string | undefined, now: number) => {
@@ -35,8 +42,8 @@ type Part =
   // `glyph` stands in for the icon where only characters draw; without one the icon is left out there
   | { kind: 'icon'; icon: Icon; glyph?: string; color: string }
   | { kind: 'text'; text: string; color: string; bold?: boolean }
-  // `mark`: how much of the window has gone by, 0..1
-  | { kind: 'bar'; used: number; mark?: number; color: string }
+  // `mark`: how much of the window has gone by, 0..1; `pins`: other windows' use on the same bar
+  | { kind: 'bar'; used: number; mark?: number; color: string; pins?: Pin[] }
   | { kind: 'sep' }
   // a skeleton's stand-in for text `n` characters long: an empty bar track
   | { kind: 'ghost'; n: number }
@@ -59,7 +66,10 @@ const longLeft = (iso: string | undefined, now: number) => {
   return `${m} 分後重置`
 }
 
-const winPill = (label: string, title: string, ic: Icon, w: Win, span: number, now: number, tone: string, fg: string, gap: Pill['gap'], keep: number): Pill => {
+// the per-model windows ride the 7d bar as pins in this color, under the model's initial
+const PIN = '#38BDF8'
+
+const winPill = (label: string, title: string, ic: Icon, w: Win, span: number, now: number, tone: string, fg: string, gap: Pill['gap'], keep: number, scoped: Scoped[] = []): Pill => {
   const pct = `${Math.round(w.used)}%`
   const parts: Part[] = [
     { kind: 'icon', icon: ic, color: fg },
@@ -69,11 +79,14 @@ const winPill = (label: string, title: string, ic: Icon, w: Win, span: number, n
       used: w.used,
       mark: w.resetsAt ? Math.max(0, Math.min(1, 1 - (Date.parse(w.resetsAt) - now) / span)) : undefined,
       color: level(w.used, fg),
+      pins: scoped.map((s): Pin => ({ at: s.win.used, color: PIN, glyph: s.label[0]?.toUpperCase() ?? '•' })),
     },
     { kind: 'text', text: pct, color: FG, bold: true },
   ]
+  for (const s of scoped) parts.push({ kind: 'text', text: `${s.label[0]?.toUpperCase() ?? '•'} ${Math.round(s.win.used)}%`, color: PIN })
   if (w.resetsAt) parts.push({ kind: 'sep' }, { kind: 'icon', icon: 'clock', glyph: '↻', color: MUTED }, { kind: 'text', text: left(w.resetsAt, now), color: MUTED })
-  const tip = `${title}：已用 ${pct}，${longLeft(w.resetsAt, now)}&#10;長條上的直線＝這個時段已經過了多少時間`
+  let tip = `${title}：已用 ${pct}，${longLeft(w.resetsAt, now)}&#10;長條上的直線＝這個時段已經過了多少時間`
+  for (const s of scoped) tip += `&#10;${s.label} 每週額度：已用 ${Math.round(s.win.used)}%，${longLeft(s.win.resetsAt, now)}（長條上的藍色記號）`
   return { tone, parts, tip, gap, keep }
 }
 
@@ -87,8 +100,9 @@ const chipPill = (ic: Icon, glyph: string | undefined, label: string, tone: stri
 
 const model = (v: Snap, now: number): Pill[] => {
   const pills: Pill[] = []
+  const scoped = v.scoped ?? [] // a snap a hot reload kept from before the field existed
   if (v.five) pills.push(winPill('5h', '5 小時工作階段額度', 'gauge', v.five, 5 * H, now, '#22C55E', '#4ADE80', 'near', 6))
-  if (v.seven) pills.push(winPill('7d', '7 天每週額度', 'cal', v.seven, 7 * 24 * H, now, '#8B5CF6', '#A78BFA', 'far', 5))
+  if (v.seven) pills.push(winPill('7d', '7 天每週額度', 'cal', v.seven, 7 * 24 * H, now, '#8B5CF6', '#A78BFA', 'far', 5, scoped))
   pills.push(chipPill('up', '↑', k(v.tokIn), '#F43F5E', '#FB7185', `輸入 token：本工作階段送給模型的內容共 ${k(v.tokIn)}`, 'near', 3))
   pills.push(chipPill('down', '↓', k(v.tokOut), '#10B981', '#34D399', `輸出 token：模型在本工作階段產生的內容共 ${k(v.tokOut)}`, 'near', 2))
   pills.push(chipPill('layers', '≡', k(v.tokCache), '#6366F1', '#818CF8', `快取讀取 token：從提示快取重複使用 ${k(v.tokCache)}，計費較一般輸入低`, 'far', 0))
@@ -100,7 +114,7 @@ const model = (v: Snap, now: number): Pill[] => {
 // empty track of its width and every bar empty, so nothing moves when the numbers land.
 const skeletonModel = (now: number): Pill[] => {
   const zero: Win = { used: 0, resetsAt: new Date(now).toISOString() }
-  return model({ five: zero, seven: zero, usd: 0, tokIn: 0, tokOut: 0, tokCache: 0 }, now).map(p => ({
+  return model({ five: zero, seven: zero, scoped: [], usd: 0, tokIn: 0, tokOut: 0, tokCache: 0 }, now).map(p => ({
     ...p,
     tone: CARD,
     tip: '',
@@ -143,7 +157,7 @@ const svgPart = (p: Part, x: number): [string, number] => {
     case 'text':
       return [svgText(x, p.text, p.color, p.bold), p.text.length * (p.bold ? CW + 0.5 : CW)]
     case 'bar':
-      return [barRects(x, 11.5, BAR_PX, p.used, p.color, p.mark), BAR_PX]
+      return [barRects(x, 11.5, BAR_PX, p.used, p.color, p.mark, p.pins), BAR_PX]
     case 'sep':
       return [`<rect x="${x}" y="8" width="1" height="12" fill="${MUTED}" opacity=".35"/>`, 1]
     case 'ghost':
@@ -199,7 +213,7 @@ const charPart = (p: Part): CharRun[] => {
     case 'text':
       return [[p.text, rgb(p.color)]]
     case 'bar':
-      return barCells(p.used, BAR_CELLS, p.color, p.mark)
+      return barCells(p.used, BAR_CELLS, p.color, p.mark, p.pins)
     case 'sep':
       return []
     case 'ghost':
@@ -252,14 +266,53 @@ const toRaster = (pills: Pill[], cols: number): Run => {
 const toText = (pills: Pill[]) =>
   pills.map(p => charPill(p).map(runs => runs.map(([s]) => s).join('')).join(' ')).join('  │  ')
 
+// The usage endpoint's `limits[]` rows: classified on `kind`, labelled by the server's own model name.
+const scopedOf = (body: string): Scoped[] | null => {
+  let j: unknown
+  try { j = JSON.parse(body) } catch { return null }
+  const rows = (j as { limits?: unknown })?.limits
+  if (!Array.isArray(rows)) return null
+  const out: Scoped[] = []
+  for (const r of rows as Array<Record<string, unknown>>) {
+    if (r?.kind !== 'weekly_scoped' || typeof r.percent !== 'number') continue
+    const model = (r.scope as { model?: { display_name?: unknown } } | undefined)?.model?.display_name
+    const label = typeof model === 'string' && model ? model : 'model'
+    out.push({ label, win: { used: Math.max(0, Math.min(100, r.percent)), resetsAt: typeof r.resets_at === 'string' ? r.resets_at : undefined } })
+  }
+  return out
+}
+
+let askedAt = 0
+let asking = false
+// Ask the usage endpoint for the per-model weekly windows; any failure leaves the band as it was.
+async function refreshScoped($: EngineInterface, now: number) {
+  if (asking || now - askedAt < USAGE_MS) return
+  asking = true
+  askedAt = now
+  try {
+    const auth = (await $.session.authorize())?.handle
+    if (!auth) return
+    const res = await $.http.fetch(USAGE_URL, { auth, headers: { accept: 'application/json', 'anthropic-beta': 'oauth-2025-04-20' } })
+    if (!res.ok) return
+    const scoped = scopedOf(res.text)
+    if (scoped) await update($, snap, v => ({ ...v, scoped }))
+  } catch {
+    // offline, a gateway, a refused request: the pill simply stays away
+  } finally {
+    asking = false
+  }
+}
+
 export const registerUsage: Register = on => {
   // Redraw on a tick so the reset countdowns keep moving between responses.
   on('session.start', async ($, e, next) => {
     $.clock.every(TICK_MS, () => $.ui.invalidate('ui.render'))
+    void refreshScoped($, await $.clock.now())
     return next(e)
   })
 
   on('session.measure', async ($, e, next) => {
+    void refreshScoped($, await $.clock.now())
     const f = e.rateLimits.find(r => r.kind === 'five_hour')
     const s = e.rateLimits.find(r => r.kind === 'seven_day')
     await update($, snap, v => ({
@@ -290,7 +343,7 @@ export const registerUsage: Register = on => {
     const now = await $.clock.now()
     const empty = !v.five && !v.seven && v.usd === null && v.tokIn + v.tokOut === 0
     const pills = empty ? skeletonModel(now) : model(v, now)
-    const alt = empty ? '等待第一次回應後顯示額度' : '5h / 7d 額度、token 與花費'
+    const alt = empty ? '等待第一次回應後顯示額度' : '5h / 7d 額度（各模型每週額度以記號標在 7d 上）、token 與花費'
 
     // the terminal hands out an Svg too but draws it as an empty box, so branch on the surface
     if (e.surface === 'terminal') {

@@ -101,3 +101,58 @@ test('the terminal skeleton has the band\'s own layout, empty tracks for every t
   const real = (await ui.find({ type: 'Raster', key: 'usage' }))!.props.cells as string
   expect(decode(skeleton).length).toBe(decode(real).length)
 })
+
+const USAGE_BODY = JSON.stringify({
+  five_hour: { utilization: 42, resets_at: MEASURE.rateLimits[0].resetsAt },
+  seven_day: { utilization: 91, resets_at: MEASURE.rateLimits[1].resetsAt },
+  limits: [
+    { kind: 'session', group: 'session', percent: 42, resets_at: MEASURE.rateLimits[0].resetsAt },
+    { kind: 'weekly_all', group: 'weekly', percent: 91, resets_at: MEASURE.rateLimits[1].resetsAt },
+    { kind: 'weekly_scoped', group: 'weekly', percent: 27.5, resets_at: new Date(NOW + 5 * 24 * 3600_000).toISOString(), scope: { model: { display_name: 'Fable' } } },
+  ],
+})
+
+test('terminal pins each per-model weekly window from the usage endpoint on the 7d bar', async ($, on) => {
+  on('clock.now', () => ({ value: NOW }))
+  on('session.authorize', () => ({ value: { handle: 'h1', kind: 'bearer' } }))
+  const urls: string[] = []
+  on('http.fetch', (_$, e) => {
+    urls.push(e.url)
+    return { value: { status: 200, ok: true, headers: {}, text: USAGE_BODY } }
+  })
+  on('session.measure', (_$, e) => ({ changed: e.changed }))
+  await $.session.measure(MEASURE)
+  const ui = await $.ui.mount({ ...band(240), surface: 'terminal' })
+  const r = await ui.find({ type: 'Raster', key: 'usage' })
+  const s = glyphs(r!.props.cells)
+  expect(urls[0]).toContain('/api/oauth/usage')
+  // the 7d bar as before, but the cell at 27.5% of 12 (the fourth) carries Fable's initial, then its own reading
+  expect(s).toContain('7d ███F██████▉  91% F 28% ↻ 3d 0h')
+  const cells = decode(r!.props.cells)
+  expect(cells[s.indexOf('F')][1]).toBe(0x38bdf8)
+  expect(s).not.toContain('Fable')
+})
+
+test('the band stays as it was when the usage endpoint answers nothing usable', async ($, on) => {
+  on('clock.now', () => ({ value: NOW }))
+  on('session.authorize', () => ({ value: null }))
+  on('http.fetch', () => ({ value: { status: 200, ok: true, headers: {}, text: USAGE_BODY } }))
+  on('session.measure', (_$, e) => ({ changed: e.changed }))
+  await $.session.measure(MEASURE)
+  const ui = await $.ui.mount({ ...band(240), surface: 'terminal' })
+  const s = glyphs((await ui.find({ type: 'Raster', key: 'usage' }))!.props.cells)
+  expect(s).toContain('7d ██████████▉  91% ↻ 3d 0h')
+  expect(s).not.toContain('F ')
+})
+
+test('desktop pins the per-model window as a colored tick on the 7d bar', async ($, on) => {
+  on('clock.now', () => ({ value: NOW }))
+  on('session.authorize', () => ({ value: { handle: 'h1', kind: 'bearer' } }))
+  on('http.fetch', () => ({ value: { status: 200, ok: true, headers: {}, text: USAGE_BODY } }))
+  on('session.measure', (_$, e) => ({ changed: e.changed }))
+  await $.session.measure(MEASURE)
+  const ui = await $.ui.mount({ ...band(240), surface: 'desktop' })
+  const svg = (await ui.find({ type: 'Svg' }))!.props.source as string
+  expect(svg).toContain('width="3" height="9" rx="1.5" fill="#38BDF8"')
+  expect(svg).toContain('>F 28%<')
+})
