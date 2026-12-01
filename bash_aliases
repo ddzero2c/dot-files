@@ -5,7 +5,6 @@ alias ls='ls -G'
 alias ll='ls -ahlF'
 
 alias y="yarn"
-alias w="watch "
 alias d='docker'
 alias dc='docker-compose'
 
@@ -16,8 +15,6 @@ source <(gh completion --shell bash)
 
 alias k=kubectl
 source <(kubectl completion bash)
-alias kns=kubens
-alias kctx=kubectx
 complete -F __start_kubectl k
 
 alias vdf='nvim -d'

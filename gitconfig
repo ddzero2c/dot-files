@@ -6,7 +6,6 @@
 	filemode = true
 	editor = nvim
 	pager = less -FRX
-    attributesfile = ~/.gitattributes
 	autocrlf = input
 [alias]
 	st = status
@@ -30,9 +29,6 @@
 	rebase = true
 [merge]
 	tool = vimdiff
-[merge "json"]
-    name = custom merge driver for json files
-    driver = git-json-merge %A %O %B
 [mergetool]
 	prompt = false
 	keepBackup = false
@@ -57,8 +53,6 @@
 	insteadOf = https://github.com
 [gpg]
 	format = ssh
-[gpg "ssh"]
-	allowedSignersFile = ~/.ssh/allowed_signers
 [commit]
 	gpgsign = true
 [tag]
