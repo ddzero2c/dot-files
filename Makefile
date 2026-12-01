@@ -4,38 +4,41 @@
 #   make links      # symlinks only
 #   make cursor     # cursor CLI statusline
 #   make brew       # homebrew packages
-#   make tpm        # tmux plugin manager
 
 SHELL := /bin/bash
 HERE  := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 
-DOTFILES    := bashrc bash_profile bash_aliases bash_ps1 skhdrc gitconfig tmux.conf
-CONFIGFILES := nvim ghostty
-CLAUDEFILES := settings.json commands skills hooks output-styles
+DOTFILES    := bashrc bash_profile bash_aliases bash_ps1 skhdrc gitconfig
+CONFIGFILES := nvim ghostty rex
+# ~/.claude also holds runtime state, so its entries are linked one by one.
+CLAUDEFILES := settings.json keybindings.json commands skills output-styles
 
-BREW_PKGS := bash-completion tig asdf gh tmux kubectl fd ag rg fzf
+BREW_PKGS := bash-completion tig asdf gh kubectl fd ag rg fzf
 
-TPM_DIR := $(HOME)/.tmux/plugins/tpm
-
-# link <src> <dest>: back up an existing dest (including a broken symlink) then symlink.
+# link <src> <dest>: symlink dest to src. A directory is one link to the whole
+# directory, never a link per file. Already linked = no-op; anything else at
+# dest (including a broken symlink) is backed up first.
 define LINK
 link() { \
     local src=$$1 dest=$$2; \
+    if [ ! -e "$$src" ]; then echo "skip: $$src missing"; return 0; fi; \
+    if [ "$$(readlink "$$dest" 2>/dev/null)" = "$$src" ]; then return 0; fi; \
     if [ -e "$$dest" ] || [ -L "$$dest" ]; then \
         mv "$$dest" "$$dest.$$(date +%Y%m%d-%H%M%S)-bak"; \
     fi; \
     ln -s "$$src" "$$dest"; \
+    echo "link: $$dest -> $$src"; \
 }
 endef
 
-.PHONY: install links dirs cursor brew tpm purge help
+.PHONY: install links dirs cursor brew purge help
 
 # Dirs that `links` writes into — where the *.<timestamp>-bak leftovers land.
 BAKDIRS := $(HOME) $(HOME)/.config $(HOME)/.claude $(HOME)/.cursor
 
 .DEFAULT_GOAL := install
 
-install: links cursor brew tpm
+install: links cursor brew
 
 dirs:
 	mkdir -p $(HOME)/.bashrc.d $(HOME)/.config $(HOME)/.claude $(HOME)/.cursor
@@ -66,13 +69,6 @@ cursor:
 brew:
 	brew install $(BREW_PKGS)
 
-tpm:
-	@if [ -d "$(TPM_DIR)" ]; then \
-	    echo "skip: $(TPM_DIR) already exists"; \
-	else \
-	    git clone https://github.com/tmux-plugins/tpm "$(TPM_DIR)"; \
-	fi
-
 # Remove backups made by `links` (foo.20260825-171749-bak). Previews, then asks.
 purge:
 	@set -e; \
@@ -95,4 +91,4 @@ purge:
 	rm -f "$$found"
 
 help:
-	@echo "targets: install (default), links, dirs, cursor, brew, tpm, purge (remove *-bak backups)"
+	@echo "targets: install (default), links, dirs, cursor, brew, purge (remove *-bak backups)"
