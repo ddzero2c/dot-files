@@ -125,7 +125,7 @@ vim.api.nvim_create_autocmd('LspAttach', {
     vim.keymap.set("n", "<C-p>", function() vim.diagnostic.jump({ count = -1 }) end, opts)
     vim.keymap.set("n", "<C-n>", function() vim.diagnostic.jump({ count = 1 }) end, opts)
 
-    local augroup = vim.api.nvim_create_augroup("LspFormatting", {})
+    local augroup = vim.api.nvim_create_augroup("LspFormatting", { clear = false })
     vim.api.nvim_clear_autocmds({ group = augroup, buffer = args.buf })
     vim.api.nvim_create_autocmd("BufWritePre", {
       group = augroup,
