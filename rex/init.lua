@@ -1,0 +1,46 @@
+-- Migrated from ~/.tmux.conf and ~/.config/ghostty/config.
+
+-- tmux: the prefix is ctrl+q (tmux.conf:34-36, `prefix None` plus a root C-q binding).
+-- ctrl+q starts a sequence, so ctrl+q twice sends ctrl+q to the program.
+rex.bind("ctrl+q>ctrl+q", "pane.send_key", { key = "ctrl+q" })
+
+rex.bind("ctrl+q>shift+r", "client.config.reload")
+
+-- Pane navigation
+rex.bind("ctrl+q>h", "pane.focus", { direction = "left" })
+rex.bind("ctrl+q>j", "pane.focus", { direction = "down" })
+rex.bind("ctrl+q>k", "pane.focus", { direction = "up" })
+rex.bind("ctrl+q>l", "pane.focus", { direction = "right" })
+
+-- Pane resizing
+rex.bind("ctrl+q>shift+h", "pane.resize", { amount = 5, direction = "left" })
+rex.bind("ctrl+q>shift+j", "pane.resize", { amount = 5, direction = "down" })
+rex.bind("ctrl+q>shift+k", "pane.resize", { amount = 5, direction = "up" })
+rex.bind("ctrl+q>shift+l", "pane.resize", { amount = 5, direction = "right" })
+
+-- Pane splitting (tmux defaults: prefix % and prefix ")
+rex.bind("ctrl+q>shift+5", "pane.split", { direction = "right" })
+rex.bind("ctrl+q>shift+'", "pane.split", { direction = "down" })
+
+-- Tabs and panes (tmux defaults: prefix c, x, n, p, 1-9)
+rex.bind("ctrl+q>c", "client.tab.new")
+rex.bind("ctrl+q>x", "client.close") -- pane, else tab (pane.close leaves a tab's only pane)
+rex.bind("ctrl+q>n", "client.tab.next")
+rex.bind("ctrl+q>p", "client.tab.previous")
+for i = 1, 9 do
+  rex.bind("ctrl+q>" .. i, "client.tab.goto", { index = i })
+end
+
+-- DISABLED: the first design froze the keyboard for 30 s (an action that waits
+-- for input holds back every key). Kept here until the redesign is decided.
+-- -- easymotion (tmux-easymotion's Rex backend): ctrl+q f, then a character
+-- dofile("/Users/ryder/.config/rex/easymotion/easymotion.lua") {
+--   s = "ctrl+q>f",
+--   smartsign = true,
+--   hint1_fg = "1;38;5;33",  -- bold blue
+--   hint2_fg = "1;38;5;208", -- bold orange
+--   dim = "2;90",            -- dim grey
+-- }
+
+-- Ghostty: shift+enter sends a newline (\n is ctrl+j).
+rex.bind("shift+enter", "pane.send_key", { key = "ctrl+j" })

@@ -1,4 +1,4 @@
-cmd - 1 : open -a "Ghostty"
+cmd - 1 : open -a "Rex"
 cmd + shift - 1 : open -a "Simulator"
 cmd - 2 : open -a "Claude"
 cmd + shift - 2 : open -a "Grok Bot"
