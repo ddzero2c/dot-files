@@ -60,6 +60,65 @@ rex.bind("ctrl+q>z", "pane.zoom")
 rex.bind("ctrl+q>[", "pane.copy_mode.enter")
 rex.bind("ctrl+q>w", "session.switch")
 
+-- Projects: ctrl+q o picks one and shows its session, creating the session in
+-- the project's directory the first time. Add a line here for each project.
+local projects = {
+  KOCA     = "~/repo/koca",
+  PixelJam = "~/repo/Pixel-Jam",
+}
+
+local function open_project(name)
+  local dir = projects[name]
+  if dir == nil then error("unknown project: " .. name, 0) end
+  dir = dir:gsub("^~", os.getenv("HOME"))
+
+  local id
+  local list, err = rex.call("session.list")
+  if list == nil then error(err, 0) end
+  for _, s in ipairs(list.sessions or {}) do
+    if s.label == name then id = s.session_id end
+  end
+
+  if id == nil then
+    local created, cerr = rex.call("session.create", {
+      label = name,
+      initial_windows = { {
+        layout = rex.layout.block{
+          flavor  = "com.superlogical.terminal.shell",
+          options = { cwd = dir },
+        },
+      } },
+    })
+    if created == nil then error(cerr, 0) end
+    id = created.session_id
+  end
+
+  -- The app shows a session only when told to. From the CLI there is no app
+  -- to tell, so the call may fail there.
+  pcall(rex.client.queue, "session.select", { session_id = id })
+  return { session_id = id }
+end
+
+rex.action{
+  name  = "project",
+  title = "Open Project…",
+  args  = { name = "string?" },
+  run   = function(ctx, args)
+    local name = args.name
+    if name == nil then
+      local items = {}
+      for label, dir in pairs(projects) do
+        items[#items + 1] = { id = label, title = label, subtitle = dir, icon = "folder" }
+      end
+      table.sort(items, function(a, b) return a.id < b.id end)
+      name = rex.ui.pick{ title = "Open project", placeholder = "Filter projects", items = items }
+      if name == nil then return end
+    end
+    return open_project(name)
+  end,
+}
+rex.bind("ctrl+q>o", "project")
+
 -- Easymotion: ctrl+q s, a character, then a label. The action only takes a
 -- snapshot of the pane and opens Neovim over it in a floating layer, and
 -- easymotion.lua does the rest there, so no action ever waits for a key.
