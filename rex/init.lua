@@ -1,8 +1,22 @@
 -- Migrated from ~/.tmux.conf and ~/.config/ghostty/config.
 
 -- tmux: the prefix is ctrl+q (tmux.conf:34-36, `prefix None` plus a root C-q binding).
--- ctrl+q starts a sequence, so ctrl+q twice sends ctrl+q to the program.
-rex.bind("ctrl+q>ctrl+q", "pane.send_key", { key = "ctrl+q" })
+-- ctrl+q twice shows the last tab (tmux: bind ^q last-window). It steps back
+-- to the most recent focus outside this tab, so pressing it again returns.
+rex.action{
+  name  = "last_tab",
+  title = "Show Last Tab",
+  run   = function(ctx)
+    local d, err = rex.session.describe_block{ block_id = ctx.block_id }
+    if d == nil then error(err, 0) end
+    local r, rerr = rex.call("focus_history.reverse", {
+      session_id    = ctx.session_id,
+      not_window_id = d.block.window_id,
+    })
+    if r == nil then error(rerr, 0) end
+  end,
+}
+rex.bind("ctrl+q>ctrl+q", "last_tab")
 
 rex.bind("ctrl+q>shift+r", "client.config.reload")
 
