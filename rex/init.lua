@@ -65,6 +65,16 @@ rex.bind("ctrl+q>w", "session.switch")
 -- easymotion.lua does the rest there, so no action ever waits for a key.
 local TERMINAL = "com.superlogical.terminal"
 
+-- Find Neovim once, when the file loads. The layer then starts it directly:
+-- going through the login shell would read the profile first, which leaves
+-- the layer blank for a moment on every use.
+local NVIM
+do
+  local shell = os.getenv("SHELL") or "/bin/bash"
+  local r = rex.exec({ shell, "-lc", "asdf which nvim 2>/dev/null || command -v nvim" }, { timeout = 10 })
+  if r and r.ok then NVIM = r.stdout:match("([^\n]+)%s*$") end
+end
+
 local function find_rect(node, block_id)
   if type(node) ~= "table" then return nil end
   if node.block_id == block_id and node.rect then return node.rect end
@@ -108,6 +118,23 @@ rex.action{
     f:write(cap.content)
     f:close()
 
+    -- sh prints the snapshot on both screens before Neovim starts: on the
+    -- primary one, which shows again for an instant as Neovim exits, and on
+    -- the alternate one, which Neovim draws over. The layer then shows the
+    -- pane's picture from its first frame to its last. It starts at the
+    -- pane's size, so nothing wraps differently.
+    -- -u NONE loads no config and no plugins at all. --clean would still load
+    -- the built-in ones, such as matchparen, which highlights on its own.
+    local nvim = { NVIM or "nvim", "-u", "NONE", "-i", "NONE",
+      "--cmd", "set runtimepath=$VIMRUNTIME packpath=",
+      "--cmd", "let g:rex_em_file='" .. path .. "'",
+      "--cmd", "let g:rex_em_rows=" .. size.rows,
+      "--cmd", "let g:rex_em_cols=" .. size.columns,
+      "-S", os.getenv("HOME") .. "/.config/rex/easymotion.lua",
+    }
+    local command = { "/bin/sh", "-c", 'cat "$1"; printf "\\033[?1049h"; cat "$1"; shift; exec "$@"', "sh", path }
+    for _, arg in ipairs(nvim) do command[#command + 1] = arg end
+
     local layer, lerr = rex.session.new_layer{
       window_id = window_id,
       bounds    = bounds,
@@ -115,12 +142,13 @@ rex.action{
       layout    = rex.layout.block{
         flavor  = TERMINAL .. ".shell",
         options = {
-          command = {
-            "nvim", "--clean",
-            "--cmd", "let g:rex_em_file='" .. path .. "'",
-            "--cmd", "let g:rex_em_rows=" .. size.rows,
-            "--cmd", "let g:rex_em_cols=" .. size.columns,
-            "-S", os.getenv("HOME") .. "/.config/rex/easymotion.lua",
+          command = command,
+          shell   = NVIM and "none" or nil,
+          login   = false,
+          exit    = { on_completion = true, quick_exit_threshold_ms = 0 },
+          size    = {
+            columns = size.columns, rows = size.rows,
+            cell_width_px = size.cell_width_px, cell_height_px = size.cell_height_px,
           },
         },
       },
@@ -129,11 +157,6 @@ rex.action{
       os.remove(path)
       error(lerr, 0)
     end
-    -- Start the layer at the pane's size, so the snapshot is replayed at the
-    -- size it was taken at even before the app has laid the layer out.
-    rex.block.call(TERMINAL, "resize", {
-      block_id = layer.block_ids[1], columns = size.columns, rows = size.rows,
-    })
     return layer
   end,
 }

@@ -1,7 +1,7 @@
 -- Easymotion over a snapshot of a Rex pane.
 --
 -- The easymotion action in init.lua captures the pane as escape sequences and
--- starts `nvim --clean` with this file in a floating layer over the pane.
+-- starts `nvim -u NONE` with this file in a floating layer over the pane.
 -- Neovim replays the capture into a terminal buffer, so the layer shows what
 -- the pane showed, then asks for a character and labels each match.
 --
@@ -9,6 +9,7 @@
 --   s          search again
 --   v, V, y    select and yank as usual; a yank copies and closes
 --   q, <Esc>   close
+--   <C-c>      close, at any point
 
 local HINT_KEYS = "asdghklqwertyuiopzxcvbnmfj;"
 -- smartsign: a key also matches the sign typed with shift on a US layout
@@ -118,18 +119,28 @@ local function draw(found, names, top, bottom, typed)
   vim.cmd("redraw")
 end
 
+-- A key, or nil for ctrl+c. Neovim reports ctrl+c as the character or, when it
+-- arrives as an interrupt, as an error.
+local function getkey()
+  local ok, key = pcall(vim.fn.getcharstr)
+  if not ok or key == "\3" then return nil end
+  return key
+end
+
 -- Returns false when the search was cancelled before a character was typed.
 local function motion()
-  local ok, ch = pcall(vim.fn.getcharstr)
-  if not ok or ch == "\27" or ch == "" then return false end
+  local ch = getkey()
+  if ch == nil then quit() return true end
+  if ch == "\27" or ch == "" then return false end
   local found, top, bottom = targets(ch)
   if #found == 0 then return true end
   local names = labels(#found)
   local typed = ""
   while true do
     draw(found, names, top, bottom, typed)
-    local got, key = pcall(vim.fn.getcharstr)
-    if not got or key == "\27" then break end
+    local key = getkey()
+    if key == nil then quit() return true end
+    if key == "\27" then break end
     typed = typed .. key
     local exact, prefix
     for i = 1, #found do
@@ -151,6 +162,7 @@ end
 local map = function(lhs, rhs) vim.keymap.set({ "n", "x" }, lhs, rhs, { buffer = buf, nowait = true }) end
 map("q", quit)
 map("<Esc>", quit)
+map("<C-c>", quit)
 map("s", motion)
 for _, key in ipairs({ "i", "I", "a", "A", "o", "O" }) do
   vim.keymap.set("n", key, "<Nop>", { buffer = buf })
@@ -162,29 +174,41 @@ vim.api.nvim_create_autocmd("TextYankPost", {
 })
 
 -- Replay the capture, show its last screen and put the cursor where the
--- pane's cursor was. The capture ends by moving to that cell.
+-- pane's cursor was. The capture ends by moving to that cell. All of it
+-- happens before the first redraw, so the first frame is the finished one.
 local function start()
   local chan = vim.api.nvim_open_term(buf, {})
   vim.bo[buf].scrollback = 100000
+  -- Neovim parses the capture at once but writes it into the buffer on its
+  -- next terminal refresh, about 10 ms later. Wait for that write.
+  local drawn = false
+  vim.api.nvim_buf_attach(buf, false, {
+    on_lines = function()
+      drawn = true
+      return true
+    end,
+  })
   vim.api.nvim_chan_send(chan, data)
+  vim.wait(100, function() return drawn end, 2)
   local row, col = data:match("\27%[(%d+);(%d+)H$")
-  vim.defer_fn(function()
-    local height = vim.api.nvim_win_get_height(0)
-    local top = math.max(1, vim.api.nvim_buf_line_count(buf) - height + 1)
-    vim.fn.winrestview({ topline = top })
-    if row then
-      local lnum = math.min(top + tonumber(row) - 1, vim.api.nvim_buf_line_count(buf))
-      local byte = vim.fn.virtcol2col(0, lnum, tonumber(col))
-      vim.api.nvim_win_set_cursor(0, { lnum, math.max(0, byte - 1) })
-    end
+  local height = vim.api.nvim_win_get_height(0)
+  local top = math.max(1, vim.api.nvim_buf_line_count(buf) - height + 1)
+  vim.fn.winrestview({ topline = top })
+  if row then
+    local lnum = math.min(top + tonumber(row) - 1, vim.api.nvim_buf_line_count(buf))
+    local byte = vim.fn.virtcol2col(0, lnum, tonumber(col))
+    vim.api.nvim_win_set_cursor(0, { lnum, math.max(0, byte - 1) })
+  end
+  vim.cmd("redraw")
+  vim.schedule(function()
     vim.cmd("redraw")
     if not motion() then quit() end
-  end, 30)
+  end)
 end
 
--- The layer starts at a default size and takes the pane's size a moment
--- later. A replay at the wrong size wraps and scrolls differently, so wait
--- for the size the action passed in, but not for long.
+-- The layer normally starts at the pane's size. If it does not have that
+-- size yet, wait for it, but not for long: a replay at the wrong size wraps
+-- and scrolls differently.
 local rows, cols = vim.g.rex_em_rows, vim.g.rex_em_cols
 local tries = 0
 local function wait()
@@ -193,4 +217,5 @@ local function wait()
   tries = tries + 1
   vim.defer_fn(wait, 15)
 end
-wait()
+-- Redraws are held back while Neovim starts, so begin once it has started.
+vim.api.nvim_create_autocmd("VimEnter", { once = true, callback = wait })
