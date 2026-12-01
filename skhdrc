@@ -17,3 +17,10 @@ cmd + shift - v : osascript -e 'delay 0.15' \
                             -e 'tell application "System Events" to key code 124' \
                             -e 'delay 0.1' \
                             -e 'tell application "System Events" to key code 36'
+
+# ctrl-q is the Rex prefix. Switch to the English layout as it is pressed, so
+# the keys that follow are not taken by an input method. `->` still sends
+# ctrl-q on to Rex.
+ctrl - q -> [
+    "Rex" : /opt/homebrew/bin/im-select com.apple.keylayout.ABC
+]
