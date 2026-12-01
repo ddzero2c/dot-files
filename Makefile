@@ -9,11 +9,12 @@ SHELL := /bin/bash
 HERE  := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 
 DOTFILES    := bashrc bash_profile bash_aliases bash_ps1 skhdrc gitconfig
-CONFIGFILES := nvim ghostty rex
+CONFIGFILES := nvim rex
 # ~/.claude also holds runtime state, so its entries are linked one by one.
 CLAUDEFILES := settings.json keybindings.json commands skills output-styles
 
-BREW_PKGS := bash-completion tig asdf gh kubectl fd ag rg fzf
+BREW_PKGS := bash-completion tig asdf gh kubectl fd ag rg fzf direnv \
+             daipeihust/tap/im-select jackielii/tap/skhd-zig
 
 # link <src> <dest>: symlink dest to src. A directory is one link to the whole
 # directory, never a link per file. Already linked = no-op; anything else at

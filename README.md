@@ -1,7 +1,7 @@
 # Dotfiles
 
 ### Installation
-`make` (or `make install`) will link the dotfiles (bashrc, gitconfig, nvim/ghostty/rex
+`make` (or `make install`) will link the dotfiles (bashrc, gitconfig, nvim/rex
 config, `bin`, `~/.claude`), configure the Cursor statusline and install the brew
 packages.
 
