@@ -31,6 +31,11 @@ for i = 1, 9 do
   rex.bind("ctrl+q>" .. i, "client.tab.goto", { index = i })
 end
 
+-- Zoom, copy mode and the session picker (tmux defaults: prefix z, [, s)
+rex.bind("ctrl+q>z", "pane.zoom")
+rex.bind("ctrl+q>[", "pane.copy_mode.enter")
+rex.bind("ctrl+q>s", "session.switch")
+
 -- DISABLED: the first design froze the keyboard for 30 s (an action that waits
 -- for input holds back every key). Kept here until the redesign is decided.
 -- -- easymotion (tmux-easymotion's Rex backend): ctrl+q f, then a character
