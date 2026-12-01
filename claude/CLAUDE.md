@@ -1,0 +1,27 @@
+# Environment
+
+## asdf manages language runtimes
+
+Go, Node.js, Python, Ruby, Rust, Flutter, Neovim, gcloud and firebase are
+installed with asdf, not Homebrew. `~/.tool-versions` sets the defaults and a
+project's own `.tool-versions` overrides them.
+
+- To add or change a runtime version, use `asdf install` and edit
+  `.tool-versions`. Don't `brew install` a runtime or use another version
+  manager such as nvm or pyenv.
+- Commands run through asdf shims in `~/.asdf/shims`, so the version follows the
+  directory the command runs in.
+- After installing a package that provides a new executable, such as
+  `go install` or `npm install -g`, run `asdf reshim`.
+
+## direnv loads project environments
+
+Some projects keep their environment variables in `.envrc`. The interactive
+shell loads it through the direnv hook, but the shell your commands run in
+does not: it is non-interactive, so the hook never fires.
+
+- When a command needs the project's environment, run it as
+  `direnv exec . <command>`.
+- If direnv reports that `.envrc` is blocked, ask before running
+  `direnv allow`.
+- Don't print the values of variables that `.envrc` sets. They may be secrets.

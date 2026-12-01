@@ -11,7 +11,7 @@ HERE  := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 DOTFILES    := bashrc bash_profile bash_aliases bash_ps1 skhdrc gitconfig
 CONFIGFILES := nvim rex
 # ~/.claude also holds runtime state, so its entries are linked one by one.
-CLAUDEFILES := settings.json keybindings.json commands skills output-styles
+CLAUDEFILES := settings.json keybindings.json CLAUDE.md commands skills output-styles
 
 BREW_PKGS := bash-completion tig asdf gh kubectl fd ag rg fzf direnv \
              daipeihust/tap/im-select jackielii/tap/skhd-zig
