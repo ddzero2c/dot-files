@@ -1,101 +1,14 @@
 vim.pack.add({
   { src = "https://github.com/mason-org/mason.nvim.git" },
   { src = "https://github.com/neovim/nvim-lspconfig.git" },
-  { src = "https://github.com/mfussenegger/nvim-dap" },
-  { src = "https://github.com/nvim-neotest/nvim-nio" },
-  { src = "https://github.com/rcarriga/nvim-dap-ui" },
-  { src = "https://github.com/Saghen/blink.cmp",                           version = "v1.10.2" },
-  { src = "https://github.com/supermaven-inc/supermaven-nvim" },
-  { src = "https://github.com/coder/claudecode.nvim" },
-  { src = "https://github.com/nvim-lua/plenary.nvim" },
-  { src = "https://github.com/neovim-treesitter/nvim-treesitter", version = "main" },
-  { src = "https://github.com/nvim-treesitter/nvim-treesitter-context" },
   { src = "https://github.com/junegunn/fzf" },
   { src = "https://github.com/junegunn/fzf.vim" },
-  { src = "https://github.com/tpope/vim-fugitive" },
   { src = "https://github.com/kylechui/nvim-surround" },
-  { src = "https://github.com/nvimdev/indentmini.nvim" },
-  { src = "https://github.com/lewis6991/gitsigns.nvim" },
-  { src = "https://github.com/stevearc/oil.nvim" },
-  { src = "https://github.com/uga-rosa/ccc.nvim" },
-  { src = "https://github.com/olexsmir/gopher.nvim" },
   { src = "https://github.com/keaising/im-select.nvim" },
 })
 
-require("nvim-treesitter").install({ "go", "python", "dart" })
-vim.api.nvim_create_autocmd("FileType", {
-  callback = function(args)
-    pcall(vim.treesitter.start, args.buf)
-  end,
-})
-require('treesitter-context').setup({
-  max_lines = 1,
-  trim_scope = 'inner',
-  mode = 'topline',
-  separator = '─'
-})
-require('indentmini').setup({})
-
 require("mason").setup()
-
-require("blink.cmp").setup({
-  keymap = { preset = 'default' },
-  signature = { enabled = true, trigger = { enabled = true } },
-  appearance = {
-    nerd_font_variant = 'mono'
-  },
-  completion = {
-    list = {
-      selection = { preselect = true, auto_insert = true, }
-    },
-    documentation = { auto_show = true },
-    ghost_text = { enabled = false },
-    keyword = { range = 'prefix' },
-    menu = {
-      scrollbar = false,
-      draw = {
-        columns = {
-          { "label",     "label_description", gap = 1 },
-          { "kind_icon", "source_name",       gap = 1 },
-        },
-      }
-    },
-  },
-  sources = {
-    default = { 'lsp', 'path', 'buffer' },
-  },
-})
-require("supermaven-nvim").setup({
-  keymaps = {
-    accept_suggestion = "<C-j>",
-    clear_suggestion = "<C-e>",
-    accept_word = "<M-j>",
-  },
-})
-require("claudecode").setup({
-  diff_opts = { vertical_split = false, },
-  terminal = {
-    provider = "external",
-    provider_opts = {
-      external_terminal_cmd = "echo 'Claude running externally' # %s" -- Dummy command
-    }
-  }
-})
 require('nvim-surround').setup({})
-require('gitsigns').setup({
-  current_line_blame = true,
-  current_line_blame_opts = {
-    delay = 250,
-    virt_text_pos = "eol",
-  },
-})
-require('oil').setup({
-  use_default_keymaps = false,
-  keymaps = {
-    ["<CR>"] = "actions.select",
-  }
-})
-require('ccc').setup({ highlighter = { auto_enable = true, lsp = true } })
 require('im_select').setup({
   default_im_select = "com.apple.keylayout.ABC",
   default_command = "im-select",
@@ -103,26 +16,21 @@ require('im_select').setup({
   set_previous_events = { "InsertEnter" },
   async_switch_im = false,
 })
-require('gopher').setup({})
 
 -- settings
 vim.g.mapleader = " "
-vim.o.number = true
-vim.o.relativenumber = true
-vim.o.signcolumn = "yes:1"
+vim.o.signcolumn = "auto"
+vim.o.fillchars = "eob: "
 vim.o.wrap = false
 vim.o.mouse = "n"
 vim.o.undofile = true
-vim.o.clipboard = "unnamed,unnamedplus"
+vim.o.clipboard = "unnamedplus"
 vim.o.ignorecase = true
 vim.o.smartcase = true
 vim.o.tabstop = 4
 vim.o.softtabstop = 4
 vim.o.shiftwidth = 4
-vim.o.expandtab = false
-vim.o.autoindent = true
 vim.o.winborder = 'single'
-vim.o.termguicolors = true
 vim.o.statusline = "%<%f %h%m%r %= %{v:lua.lsp_status_all()} %=%-14.(%l,%c%V%) %P"
 vim.g.omni_sql_no_default_maps = 1
 vim.g.fzf_colors = {
@@ -146,10 +54,6 @@ end
 vim.diagnostic.config({
   virtual_text = { source = true },
   float = { source = true, focusable = true },
-  signs = true,
-  underline = true,
-  update_in_insert = false,
-  severity_sort = false
 })
 vim.lsp.enable({ "lua_ls", "gopls", "dartls", "pyright", "ruff" })
 
@@ -159,19 +63,6 @@ vim.keymap.set('i', '<C-c>', '<Esc>')
 vim.keymap.set("n", "<Tab>", "<cmd>cnext<CR>zz")
 vim.keymap.set("n", "<S-Tab>", "<cmd>cprev<CR>zz")
 vim.keymap.set("n", "<leader>p", '<cmd>Files<cr>', { desc = 'Fuzzy finder' })
-vim.keymap.set('n', '<leader>a', '<cmd>ClaudeCodeStatus<cr>', { desc = 'Claude Code' })
-vim.keymap.set('n', '<leader>b', '<cmd>DapToggleBreakpoint<cr>', { desc = "Breakpoint" })
-vim.keymap.set('n', '<F5>', '<cmd>DapContinue<cr>', { desc = "Start Debugging" })
-vim.keymap.set('n', '<F4>', '<cmd>DapTerminate<cr>', { desc = "Stop Debugging" })
-vim.keymap.set('v', 'ga', '<cmd>ClaudeCodeSend<cr>', { desc = 'Send to Claude' })
-vim.keymap.set('n', 'ga', '<cmd>ClaudeCodeAdd %<cr>', { desc = 'Add current buffer' })
-vim.keymap.set('n', 'gy', '<cmd>ClaudeCodeDiffAccept<cr>', { desc = 'Accept diff' })
-vim.keymap.set('n', 'gn', '<cmd>ClaudeCodeDiffDeny<cr>', { desc = 'Deny diff' })
-
-vim.keymap.set('n', '<leader>g', function()
-  vim.cmd('Git')
-  vim.cmd('wincmd J')
-end)
 
 -- commands
 vim.api.nvim_create_user_command('RG', function(opts)
@@ -190,6 +81,19 @@ vim.cmd.ca('rg', 'RG')
 
 
 -- autocmds
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = {
+    "css", "dart", "gotmpl", "html", "javascript", "javascriptreact", "json",
+    "lua", "sql", "typescript", "typescriptreact", "vim", "yaml",
+  },
+  callback = function()
+    vim.bo.tabstop = 2
+    vim.bo.softtabstop = 2
+    vim.bo.shiftwidth = 2
+    vim.bo.expandtab = true
+  end,
+})
+
 vim.api.nvim_create_autocmd("BufReadPost", {
   pattern = "*",
   callback = function()
@@ -213,31 +117,13 @@ vim.api.nvim_create_autocmd('BufWinEnter', {
 
 vim.api.nvim_create_autocmd('LspAttach', {
   callback = function(args)
-    -- grn in Normal mode maps to vim.lsp.buf.rename()
-    -- grr in Normal mode maps to vim.lsp.buf.references()
-    -- gri in Normal mode maps to vim.lsp.buf.implementation()
-    -- gO in Normal mode maps to vim.lsp.buf.document_symbol()
-    -- gra in Normal and Visual mode maps to vim.lsp.buf.code_action()
-    -- CTRL-S in Insert and Select mode maps to vim.lsp.buf.signature_help()
-    -- [d and ]d move between diagnostics in the current buffer ([D jumps to the first diagnostic, ]D jumps to the last)
-
-    -- [q, ]q, [Q, ]Q, [CTRL-Q, ]CTRL-Q navigate through the quickfix list
-    -- [l, ]l, [L, ]L, [CTRL-L, ]CTRL-L navigate through the location list
-    -- [t, ]t, [T, ]T, [CTRL-T, ]CTRL-T navigate through the tag matchlist
-    -- [a, ]a, [A, ]A navigate through the argument list
-    -- [b, ]b, [B, ]B navigate through the buffer list
-    vim.defer_fn(function()
-      if vim.lsp.inlay_hint then
-        vim.lsp.inlay_hint.enable(false, { bufnr = args.buf })
-      end
-    end, 100)
     local opts = { buffer = args.buf }
     vim.keymap.set("n", "gd", vim.lsp.buf.definition, opts)
     vim.keymap.set("n", "<leader>f", vim.lsp.buf.format, opts)
     vim.keymap.set("n", "<leader>e", vim.diagnostic.open_float, opts)
     vim.keymap.set("n", "<leader>q", vim.diagnostic.setqflist, opts)
-    vim.keymap.set("n", "<C-p>", vim.diagnostic.goto_prev, opts)
-    vim.keymap.set("n", "<C-n>", vim.diagnostic.goto_next, opts)
+    vim.keymap.set("n", "<C-p>", function() vim.diagnostic.jump({ count = -1 }) end, opts)
+    vim.keymap.set("n", "<C-n>", function() vim.diagnostic.jump({ count = 1 }) end, opts)
 
     local augroup = vim.api.nvim_create_augroup("LspFormatting", {})
     vim.api.nvim_clear_autocmds({ group = augroup, buffer = args.buf })

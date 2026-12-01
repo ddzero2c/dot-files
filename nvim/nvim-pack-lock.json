@@ -1,18 +1,5 @@
 {
   "plugins": {
-    "blink.cmp": {
-      "rev": "78336bc89ee5365633bcf754d93df01678b5c08f",
-      "src": "https://github.com/Saghen/blink.cmp",
-      "version": "'v1.10.2'"
-    },
-    "ccc.nvim": {
-      "rev": "9d1a256",
-      "src": "https://github.com/uga-rosa/ccc.nvim"
-    },
-    "claudecode.nvim": {
-      "rev": "1552086",
-      "src": "https://github.com/coder/claudecode.nvim"
-    },
     "fzf": {
       "rev": "c1b259c",
       "src": "https://github.com/junegunn/fzf"
@@ -21,74 +8,21 @@
       "rev": "879db51",
       "src": "https://github.com/junegunn/fzf.vim"
     },
-    "gitsigns.nvim": {
-      "rev": "20ad441",
-      "src": "https://github.com/lewis6991/gitsigns.nvim"
-    },
-    "gopher.nvim": {
-      "rev": "295e21e",
-      "src": "https://github.com/olexsmir/gopher.nvim"
-    },
     "im-select.nvim": {
       "rev": "963a4e9d528ef8a8d328eeff690593b0146d30e2",
       "src": "https://github.com/keaising/im-select.nvim"
     },
-    "indentmini.nvim": {
-      "rev": "e0f1e38",
-      "src": "https://github.com/nvimdev/indentmini.nvim"
-    },
     "mason.nvim": {
-      "rev": "ad7146a",
+      "rev": "2a6940af80375532e5e9e7c1f2fc6319a1b7a69d",
       "src": "https://github.com/mason-org/mason.nvim.git"
-    },
-    "nvim-dap": {
-      "rev": "6782b09",
-      "src": "https://github.com/mfussenegger/nvim-dap"
-    },
-    "nvim-dap-ui": {
-      "rev": "cf91d5e",
-      "src": "https://github.com/rcarriga/nvim-dap-ui"
     },
     "nvim-lspconfig": {
       "rev": "48a9b4d",
       "src": "https://github.com/neovim/nvim-lspconfig.git"
     },
-    "nvim-nio": {
-      "rev": "21f5324",
-      "src": "https://github.com/nvim-neotest/nvim-nio"
-    },
     "nvim-surround": {
       "rev": "19e39478ccf5fa2eefdb3595af2f2927d0ff2416",
       "src": "https://github.com/kylechui/nvim-surround"
-    },
-    "nvim-treesitter": {
-      "rev": "42fc28ba",
-      "src": "https://github.com/nvim-treesitter/nvim-treesitter",
-      "version": "'main'"
-    },
-    "nvim-treesitter-context": {
-      "rev": "b311b30",
-      "src": "https://github.com/nvim-treesitter/nvim-treesitter-context"
-    },
-    "oil.nvim": {
-      "rev": "7e1cd77",
-      "src": "https://github.com/stevearc/oil.nvim"
-    },
-    "plenary.nvim": {
-      "rev": "b9fd522",
-      "src": "https://github.com/nvim-lua/plenary.nvim"
-    },
-    "supermaven-nvim": {
-      "rev": "07d20fc",
-      "src": "https://github.com/supermaven-inc/supermaven-nvim"
-    },
-    "vim-easymotion": {
-      "rev": "b3cfab2",
-      "src": "https://github.com/easymotion/vim-easymotion"
-    },
-    "vim-fugitive": {
-      "rev": "61b51c0",
-      "src": "https://github.com/tpope/vim-fugitive"
     }
   }
 }

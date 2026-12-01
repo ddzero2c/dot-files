@@ -2,16 +2,13 @@ local accent = '#D97757'
 
 local highlight_links = {
   String = { '@string', '@string.special', '@string.escape', 'goFormatSpecifier' },
-  Normal = { 'Identifier', 'Delimiter', 'Function', '@constructor', 'RenderMarkdownCode' },
+  Normal = { 'Identifier', 'Delimiter', 'Function', '@constructor' },
   NormalFloat = { 'Pmenu' },
-  LineNr = { 'SignColumn', 'RenderMarkdownCodeBorder', 'TreesitterContextSeparator' },
+  LineNr = { 'SignColumn' },
   Constant = { 'Character', 'Number', 'Boolean', 'Float', '@constant' },
   Special = { 'Operator' },
-  Visual = { 'TabLineSel', 'PmenuSel', 'TelescopeMatching', 'QuickFixLine' },
+  Visual = { 'TabLineSel', 'PmenuSel', 'QuickFixLine' },
   Statement = { 'PreProc' },
-  DiffAdd = { 'GitSignsAdd', 'GitSignsAddLn', 'GitSignsAddPreview', 'GitSignsAddInline' },
-  DiffDelete = { 'GitSignsDelete', 'GitSignsTopDelete', 'GitSignsDeleteLn', 'GitSignsDeletePreview', 'GitSignsDeleteVirtLn', 'GitSignsDeleteInline' },
-  DiffChange = { 'GitSignsChange', 'GitSignsChangeDelete', 'GitSignsChangeLn', 'GitSignsChangePreview' },
 }
 
 local function apply_theme()
@@ -21,7 +18,6 @@ local function apply_theme()
     vim.api.nvim_set_hl(0, 'DiffChange', { bg = '#3E515B' })
     vim.api.nvim_set_hl(0, 'DiffText', { bg = '#0077B3' })
     vim.api.nvim_set_hl(0, 'IndentLine', { fg = '#2C2C2A' })
-    vim.api.nvim_set_hl(0, 'IndentLineCurrent', { fg = '#6E6B60' })
     vim.api.nvim_set_hl(0, 'TrailingWhitespace', { bg = '#52281F' })
     vim.api.nvim_set_hl(0, 'String', { bg = '#20201F' })
     vim.api.nvim_set_hl(0, 'Statement', { fg = '#DEDCD4', bold = true })
@@ -36,7 +32,6 @@ local function apply_theme()
     vim.api.nvim_set_hl(0, 'DiffChange', { bg = '#D1E7FD' })
     vim.api.nvim_set_hl(0, 'DiffText', { bg = '#3366CC' })
     vim.api.nvim_set_hl(0, 'IndentLine', { fg = '#E4E0D6' })
-    vim.api.nvim_set_hl(0, 'IndentLineCurrent', { fg = '#CCC7B9' })
     vim.api.nvim_set_hl(0, 'TrailingWhitespace', { bg = '#F2D9CD' })
     vim.api.nvim_set_hl(0, 'String', { bg = '#F4F1E9' })
     vim.api.nvim_set_hl(0, 'Statement', { fg = '#2B2A27', bold = true })
@@ -61,7 +56,7 @@ local function apply_theme()
   end
 end
 
--- tmux swallows nvim's OSC 11 background query, so read macOS appearance instead
+-- Follow macOS appearance for the background
 local appearance = vim.fn.system({ 'defaults', 'read', '-g', 'AppleInterfaceStyle' })
 vim.o.background = appearance:match('Dark') and 'dark' or 'light'
 apply_theme()
