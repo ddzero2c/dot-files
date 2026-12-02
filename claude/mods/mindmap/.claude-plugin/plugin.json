@@ -1,0 +1,5 @@
+{
+  "name": "mindmap",
+  "version": "0.5.0",
+  "description": "Has Claude keep a mind map of the conversation as a Markdown outline in a file, which the mindmap action of rex/init.lua opens in the browser, drawn with markmap"
+}

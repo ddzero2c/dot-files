@@ -267,5 +267,31 @@ rex.action{
 }
 rex.bind("ctrl+q>s", "easymotion")
 
+-- Mind map: ctrl+q m opens, in the browser, the mind map of the Claude Code
+-- session in the pane. The mindmap mod has Claude write the map as a Markdown
+-- outline into a script named by the pane's block ID, and mindmap.html draws
+-- that with markmap, again whenever Claude changes it.
+rex.action{
+  name  = "mindmap",
+  title = "Open Mind Map",
+  run   = function(ctx)
+    local home = os.getenv("HOME")
+    local dir = home .. "/.cache/claude-mindmap"
+    local id = (ctx.block_id:gsub("^block:", ""))
+    local url = "file://" .. home .. "/.config/rex/mindmap.html?file=" .. dir .. "/" .. id .. ".js"
+    -- `open` drops the query of a file URL, so it opens a page that goes on
+    -- to the URL instead.
+    local page = dir .. "/" .. id .. ".html"
+    rex.exec({ "mkdir", "-p", dir }, { timeout = 5 })
+    local f, ferr = io.open(page, "w")
+    if f == nil then error("mindmap: " .. ferr, 0) end
+    f:write('<!DOCTYPE html><meta charset="utf-8"><title>Mind map</title><script>location.replace(' .. string.format("%q", url) .. ')</script>\n')
+    f:close()
+    local r = rex.exec({ "open", page }, { timeout = 10 })
+    if not (r and r.ok) then error("mindmap: can't open " .. page, 0) end
+  end,
+}
+rex.bind("ctrl+q>m", "mindmap")
+
 -- Ghostty: shift+enter sends a newline (\n is ctrl+j).
 rex.bind("shift+enter", "pane.send_key", { key = "ctrl+j" })

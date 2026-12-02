@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<!--
+  The mind map of one Claude Code session, drawn with markmap. The `mindmap`
+  action in init.lua opens this page with `?file=` naming the script the
+  mindmap mod writes for the session's pane: one call of `__mindmap` with the
+  outline as Markdown. The page loads that script again every second, since a
+  page opened from a file may load a script but not fetch one, and draws the
+  map again when the outline changed, keeping what was folded.
+-->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mind map</title>
+<style>
+  :root { color-scheme: light dark; --bg: #faf9f6; --fg: #2a2833; --dim: #6b6878; --line: #dcd9e2; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1f1d2e; --fg: #e0def4; --dim: #908caa; --line: #393552; } }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, -apple-system, "PingFang TC", sans-serif; display: flex; flex-direction: column; }
+  header { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  #status { color: var(--dim); font-size: 13px; margin-right: auto; }
+  button { font: inherit; font-size: 13px; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  button:hover { border-color: var(--dim); }
+  button:focus-visible { outline: 2px solid var(--dim); outline-offset: 1px; }
+  #map { flex: 1; width: 100%; min-height: 0; display: block; }
+  #text { flex: 1; margin: 0; padding: 16px; white-space: pre-wrap; font: 13px/1.6 ui-monospace, Menlo, monospace; overflow: auto; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <span id="status">等待大綱…</span>
+  <button type="button" id="fit">置中</button>
+  <button type="button" id="fold">收到第二層</button>
+  <button type="button" id="open">全部展開</button>
+</header>
+<svg id="map" role="img" aria-label="對話的心智圖"></svg>
+<pre id="text" hidden></pre>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/markmap-view@0.18.13"></script>
+<script src="https://cdn.jsdelivr.net/npm/markmap-lib@0.18.13/dist/browser/index.iife.js"></script>
+<script>
+(function () {
+  var file = new URLSearchParams(location.search).get('file') || decodeURIComponent(location.hash.slice(1))
+  var status = document.getElementById('status')
+  var svg = document.getElementById('map')
+  var text = document.getElementById('text')
+  var hasLibraries = typeof markmap === 'object' && markmap.Transformer && markmap.Markmap
+  var shown = null
+  var root = null
+  var mm = null
+
+  var dark = matchMedia('(prefers-color-scheme: dark)')
+  var theme = function () { document.documentElement.classList.toggle('markmap-dark', dark.matches) }
+  theme()
+  dark.addEventListener('change', theme)
+
+  // A node is named by the titles from the root down to it, so what was folded
+  // stays folded in the next outline wherever those titles still stand.
+  var walk = function (node, path, visit) {
+    var here = path + '\n' + node.content
+    visit(node, here)
+    ;(node.children || []).forEach(function (child) { walk(child, here, visit) })
+  }
+  var folded = function () {
+    var paths = new Set()
+    if (root) walk(root, '', function (node, path) { if (node.payload && node.payload.fold) paths.add(path) })
+    return paths
+  }
+  var foldTo = function (limit) {
+    if (!mm) return
+    var depth = function (path) { return path.split('\n').length - 2 }
+    walk(root, '', function (node, path) {
+      var has = (node.children || []).length > 0
+      node.payload = Object.assign({}, node.payload, { fold: depth(path) >= limit && has ? 1 : 0 })
+    })
+    mm.setData(root).then(function () { mm.fit() })
+  }
+
+  var draw = function (markdown) {
+    if (markdown === shown) return
+    var isFirst = shown === null
+    shown = markdown
+    status.textContent = '更新於 ' + new Date().toLocaleTimeString()
+    if (!hasLibraries) {
+      // Offline, the libraries did not load: the outline as text.
+      svg.hidden = true
+      text.hidden = false
+      text.textContent = markdown
+      return
+    }
+    var keep = folded()
+    root = new markmap.Transformer().transform(markdown).root
+    walk(root, '', function (node, path) {
+      if (keep.has(path)) node.payload = Object.assign({}, node.payload, { fold: 1 })
+    })
+    if (mm) mm.setData(root).then(function () { if (isFirst) mm.fit() })
+    else mm = markmap.Markmap.create(svg, { duration: 250, maxWidth: 320, spacingVertical: 8 }, root)
+  }
+
+  window.__mindmap = function (markdown) { if (typeof markdown === 'string') draw(markdown) }
+
+  var load = function () {
+    var script = document.createElement('script')
+    script.src = 'file://' + encodeURI(file) + '?t=' + Date.now()
+    script.onload = function () { script.remove() }
+    script.onerror = function () {
+      script.remove()
+      if (shown === null) status.textContent = '這個 session 還沒有心智圖：請 Claude 更新一次'
+    }
+    document.head.appendChild(script)
+  }
+
+  document.getElementById('fit').onclick = function () { if (mm) mm.fit() }
+  document.getElementById('fold').onclick = function () { foldTo(2) }
+  document.getElementById('open').onclick = function () { foldTo(Infinity) }
+  addEventListener('resize', function () { if (mm) mm.fit() })
+
+  if (!file) {
+    status.textContent = '網址少了 ?file=：請用 ctrl+q m 開啟'
+    return
+  }
+  load()
+  setInterval(load, 1000)
+})()
+</script>
+</body>
+</html>
