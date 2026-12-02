@@ -1,6 +1,6 @@
 ---
 name: mindmap
-description: Keep a mind map of the current conversation that the user views in the browser (ctrl+q m in Rex). Use when the user asks for a mind map or to update it ("更新心智圖", "mindmap"), and, once a map exists for this session, again whenever the shape of the conversation changes - a new topic, a decision, an open question settled or raised.
+description: Keep a mind map of the current conversation that the user views in the browser. Use when the user asks for a mind map or to update it ("更新心智圖", "mindmap"), and, once a map exists for this session, again whenever the shape of the conversation changes - a new topic, a decision, an open question settled or raised.
 ---
 
 # Mind map of the conversation
@@ -23,9 +23,13 @@ OUTLINE
 ```
 
 It replaces the map of this session and prints the number of nodes. Send the
-whole outline every time, not a change to it. Do not open the page yourself:
-in Rex the user opens it with ctrl+q m, and elsewhere the script's `--path`
-prints where the outline is kept.
+whole outline every time, not a change to it.
+
+The first map of a session opens the page in the browser by itself. Later ones
+do not, because the open page redraws itself and another tab would be in the
+way. When the user asks to see the map again, having closed the page, run
+`python3 ~/.claude/skills/mindmap/write.py --open < /dev/null`, or add `--open`
+to an update. `--path` prints where the outline is kept.
 
 ## What makes a good map
 

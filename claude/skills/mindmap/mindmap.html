@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <!--
-  The mind map of one Claude Code session, drawn with markmap. The `mindmap`
-  action in init.lua opens this page with `?file=` naming the script the
-  mindmap skill writes for the session's pane: one call of `__mindmap` with the
-  outline as Markdown. The page loads that script again every second, since a
-  page opened from a file may load a script but not fetch one, and draws the
-  map again when the outline changed, keeping what was folded.
+  The mind map of one Claude Code session, drawn with markmap. write.py opens
+  this page with `?file=` naming the script it writes for the session: one
+  call of `__mindmap` with the outline as Markdown. The page loads that script
+  again every second, since a page opened from a file may load a script but
+  not fetch one, and draws the map again when the outline changed, keeping
+  what was folded.
 -->
 <html lang="zh-Hant">
 <head>
@@ -122,7 +122,7 @@
   addEventListener('resize', function () { if (mm) mm.fit() })
 
   if (!file) {
-    status.textContent = '網址少了 ?file=：請用 ctrl+q m 開啟'
+    status.textContent = '網址少了 ?file=：請 Claude 重新開啟心智圖'
     return
   }
   load()
