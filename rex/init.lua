@@ -119,6 +119,52 @@ rex.action{
 }
 rex.bind("ctrl+q>o", "project")
 
+-- Agents: ctrl+q t asks for a name and opens a tab running Claude Code in a
+-- git worktree of that name, .claude/worktrees/NAME on branch worktree-NAME.
+-- An empty name lets Claude Code pick one. The worktree belongs to the main
+-- checkout of the pane's repository, even when the pane is in a subdirectory
+-- or in another worktree.
+local function repo_root(block_id)
+  local p, err = rex.block.call("com.superlogical.terminal", "process", { block_id = block_id })
+  if p == nil then error(err, 0) end
+  local cwd = (p.foreground and p.foreground.cwd) or (p.ancestors and p.ancestors[1] and p.ancestors[1].cwd)
+  if cwd == nil then error("agent: can't read the pane's directory", 0) end
+  local r = rex.exec({ "git", "-C", cwd, "rev-parse", "--path-format=absolute", "--git-common-dir" }, { timeout = 5 })
+  if not (r and r.ok) then error("agent: " .. cwd .. " is not in a git repository", 0) end
+  local root = r.stdout:match("^(.-)/%.git%s*$")
+  return root or cwd
+end
+
+rex.action{
+  name  = "agent",
+  title = "New Claude Worktree…",
+  args  = { name = "string?" },
+  run   = function(ctx, args)
+    local dir = repo_root(ctx.block_id)
+    local name = args.name
+    if name == nil then
+      name = rex.ui.input{ title = "New Claude worktree", placeholder = "Name (empty: let Claude pick)" }
+      if name == nil then return end
+    end
+    name = name:gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s+", "-")
+    if name:find("[^%w._-]") then error("agent: use only letters, digits, '.', '_' and '-' in the name", 0) end
+
+    local command = { "claude", "--worktree" }
+    if name ~= "" then command[#command + 1] = name end
+    local w, werr = rex.call("session.new_window", {
+      session_id   = ctx.session_id,
+      window_label = name ~= "" and name or nil,
+      layout       = rex.layout.block{
+        flavor  = "com.superlogical.terminal.shell",
+        options = { cwd = dir, command = command },
+      },
+    })
+    if w == nil then error(werr, 0) end
+    return w
+  end,
+}
+rex.bind("ctrl+q>t", "agent")
+
 -- Easymotion: ctrl+q s, a character, then a label. The action only takes a
 -- snapshot of the pane and opens Neovim over it in a floating layer, and
 -- easymotion.lua does the rest there, so no action ever waits for a key.
