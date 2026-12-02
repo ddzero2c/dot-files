@@ -2,7 +2,7 @@
 <!--
   The mind map of one Claude Code session, drawn with markmap. The `mindmap`
   action in init.lua opens this page with `?file=` naming the script the
-  mindmap mod writes for the session's pane: one call of `__mindmap` with the
+  mindmap skill writes for the session's pane: one call of `__mindmap` with the
   outline as Markdown. The page loads that script again every second, since a
   page opened from a file may load a script but not fetch one, and draws the
   map again when the outline changed, keeping what was folded.
@@ -49,6 +49,11 @@
   var shown = null
   var root = null
   var mm = null
+  // Past the main branches a node takes its branch's colour, so a branch reads
+  // as one thing.
+  var OPTIONS = hasLibraries
+    ? Object.assign({ duration: 250, spacingVertical: 8 }, markmap.deriveOptions({ colorFreezeLevel: 2, maxWidth: 320 }))
+    : {}
 
   var dark = matchMedia('(prefers-color-scheme: dark)')
   var theme = function () { document.documentElement.classList.toggle('markmap-dark', dark.matches) }
@@ -95,7 +100,7 @@
       if (keep.has(path)) node.payload = Object.assign({}, node.payload, { fold: 1 })
     })
     if (mm) mm.setData(root).then(function () { if (isFirst) mm.fit() })
-    else mm = markmap.Markmap.create(svg, { duration: 250, maxWidth: 320, spacingVertical: 8 }, root)
+    else mm = markmap.Markmap.create(svg, OPTIONS, root)
   }
 
   window.__mindmap = function (markdown) { if (typeof markdown === 'string') draw(markdown) }

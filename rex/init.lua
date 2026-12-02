@@ -268,7 +268,7 @@ rex.action{
 rex.bind("ctrl+q>s", "easymotion")
 
 -- Mind map: ctrl+q m opens, in the browser, the mind map of the Claude Code
--- session in the pane. The mindmap mod has Claude write the map as a Markdown
+-- session in the pane. The mindmap skill has Claude write the map as a Markdown
 -- outline into a script named by the pane's block ID, and mindmap.html draws
 -- that with markmap, again whenever Claude changes it.
 rex.action{
