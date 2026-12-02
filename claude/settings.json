@@ -55,11 +55,15 @@
     "type": "command",
     "command": "bash ~/bin/claude-statusline"
   },
+  "enabledPlugins": {
+    "feature-dev@claude-plugins-official": true,
+    "pyright-lsp@claude-plugins-official": true
+  },
   "outputStyle": "Concise",
   "language": "Traditional Chinese (zh-TW)",
   "autoMemoryEnabled": false,
+  "skipWorkflowUsageWarning": true,
   "theme": "dark-daltonized",
-  "enabledPlugins": {
-    "feature-dev@claude-plugins-official": true
-  }
+  "agentPushNotifEnabled": true,
+  "inputNeededNotifEnabled": true
 }
