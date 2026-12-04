@@ -1,21 +1,33 @@
 -- Migrated from ~/.tmux.conf and ~/.config/ghostty/config.
 
 -- tmux: the prefix is ctrl+q (tmux.conf:34-36, `prefix None` plus a root C-q binding).
--- ctrl+q twice shows the last tab (tmux: bind ^q last-window). The server
--- steps back to the most recent focus outside this tab, then the app is told
--- to show that tab, because it does not follow the server's focus by itself.
+-- ctrl+q twice shows the last tab (tmux: bind ^q last-window), in whichever
+-- session it is. The server steps back to the most recent focus outside this
+-- tab, then the app is told to show that tab (and its session, if it is
+-- another one), because it does not follow the server's focus by itself.
 rex.action{
   name  = "last_tab",
   title = "Show Last Tab",
   run   = function(ctx)
     local d, err = rex.session.describe_block{ block_id = ctx.block_id }
     if d == nil then error(err, 0) end
+    -- reverse always skips the newest place in the history, taking it for
+    -- where the app is. Showing another session in the app records nothing,
+    -- so record this pane first, or the tab just left is the one skipped.
+    local f, ferr = rex.call("session.focus_block", {
+      session_id = ctx.session_id,
+      block_id   = ctx.block_id,
+    })
+    if f == nil then error(ferr, 0) end
     local r, rerr = rex.call("focus_history.reverse", {
-      session_id    = ctx.session_id,
       not_window_id = d.block.window_id,
     })
     if r == nil then error(rerr, 0) end
     if not r.reversed then return end
+    if r.session_id ~= ctx.session_id then
+      rex.client.queue("session.select", { session_id = r.session_id, window_id = r.window_id })
+      return
+    end
     local v, verr = rex.session.view{}
     if v == nil then error(verr, 0) end
     for i, w in ipairs(v.windows) do
@@ -36,12 +48,6 @@ rex.bind("ctrl+q>j", "pane.focus", { direction = "down" })
 rex.bind("ctrl+q>k", "pane.focus", { direction = "up" })
 rex.bind("ctrl+q>l", "pane.focus", { direction = "right" })
 
--- Pane resizing
-rex.bind("ctrl+q>shift+h", "pane.resize", { amount = 5, direction = "left" })
-rex.bind("ctrl+q>shift+j", "pane.resize", { amount = 5, direction = "down" })
-rex.bind("ctrl+q>shift+k", "pane.resize", { amount = 5, direction = "up" })
-rex.bind("ctrl+q>shift+l", "pane.resize", { amount = 5, direction = "right" })
-
 -- Pane splitting (tmux defaults: prefix % and prefix ")
 rex.bind("ctrl+q>shift+5", "pane.split", { direction = "right" })
 rex.bind("ctrl+q>shift+'", "pane.split", { direction = "down" })
@@ -58,11 +64,11 @@ end
 -- Zoom, copy mode and the session picker (tmux defaults: prefix z, [, w)
 rex.bind("ctrl+q>z", "pane.zoom")
 rex.bind("ctrl+q>[", "pane.copy_mode.enter")
-rex.bind("ctrl+q>w", "session.switch")
 
--- Projects: ctrl+q o picks one and shows its session, creating the session in
--- the project's directory the first time. Every directory in ~/repo is a
--- project, named after the directory.
+-- Projects: cmd+k lists the open sessions, then every directory in ~/repo that
+-- has no session yet. Picking a session shows it; picking a directory creates
+-- a session named after it, in that directory. This replaces the app's own
+-- cmd+k, which lists the open sessions only.
 local REPO = "~/repo"
 
 local function list_projects()
@@ -77,36 +83,61 @@ local function list_projects()
   return found
 end
 
-local function open_project(name)
+-- The session labelled name, created in the project's directory if there is
+-- none yet.
+local function ensure_session(name)
   local dir = list_projects()[name]
   if dir == nil then error("unknown project: " .. name, 0) end
   dir = dir:gsub("^~", os.getenv("HOME"))
 
-  local id
   local list, err = rex.call("session.list")
   if list == nil then error(err, 0) end
   for _, s in ipairs(list.sessions or {}) do
-    if s.label == name then id = s.session_id end
+    if s.label == name then return s.session_id end
   end
 
-  if id == nil then
-    local created, cerr = rex.call("session.create", {
-      label = name,
-      initial_windows = { {
-        layout = rex.layout.block{
-          flavor  = "com.superlogical.terminal.shell",
-          options = { cwd = dir },
-        },
-      } },
-    })
-    if created == nil then error(cerr, 0) end
-    id = created.session_id
-  end
+  local created, cerr = rex.call("session.create", {
+    label = name,
+    initial_windows = { {
+      layout = rex.layout.block{
+        flavor  = "com.superlogical.terminal.shell",
+        options = { cwd = dir },
+      },
+    } },
+  })
+  if created == nil then error(cerr, 0) end
+  return created.session_id
+end
 
-  -- The app shows a session only when told to. From the CLI there is no app
-  -- to tell, so the call may fail there.
-  pcall(rex.client.queue, "session.select", { session_id = id })
-  return { session_id = id }
+-- Ask for a session or a project, and return the session's ID, creating the
+-- session for a project that has none. Returns nil if the person cancels.
+local function pick_session(title)
+  local list, err = rex.call("session.list")
+  if list == nil then error(err, 0) end
+  local items, open = {}, {}
+  for _, s in ipairs(list.sessions or {}) do
+    local label = s.label or s.session_id
+    open[label] = true
+    items[#items + 1] = { id = "s:" .. s.session_id, title = label, subtitle = "session", icon = "terminal" }
+  end
+  local dirs = {}
+  for label, dir in pairs(list_projects()) do
+    if not open[label] then
+      dirs[#dirs + 1] = { id = "d:" .. label, title = label, subtitle = dir, icon = "folder" }
+    end
+  end
+  table.sort(dirs, function(a, b) return a.id < b.id end)
+  for _, item in ipairs(dirs) do items[#items + 1] = item end
+  local id = rex.ui.pick{ title = title, placeholder = "Filter sessions and projects", items = items }
+  if id == nil then return nil end
+  if id:sub(1, 2) == "s:" then return id:sub(3) end
+  return ensure_session(id:sub(3))
+end
+
+-- The app shows a session only when told to. From the CLI there is no app to
+-- tell, so the call may fail there.
+local function show_session(session_id, window_id)
+  pcall(rex.client.queue, "session.select", { session_id = session_id, window_id = window_id })
 end
 
 rex.action{
@@ -114,35 +145,54 @@ rex.action{
   title = "Open Project…",
   args  = { name = "string?" },
   run   = function(ctx, args)
-    local name = args.name
-    if name == nil then
-      local items = {}
-      for label, dir in pairs(list_projects()) do
-        items[#items + 1] = { id = label, title = label, subtitle = dir, icon = "folder" }
-      end
-      table.sort(items, function(a, b) return a.id < b.id end)
-      name = rex.ui.pick{ title = "Open project", placeholder = "Filter projects", items = items }
-      if name == nil then return end
-    end
-    return open_project(name)
+    local id
+    if args.name ~= nil then id = ensure_session(args.name) else id = pick_session("Open project") end
+    if id == nil then return end
+    show_session(id)
+    return { session_id = id }
   end,
 }
-rex.bind("ctrl+q>o", "project")
+rex.bind("cmd+k", "project")
 
--- Agents: ctrl+q t asks for a name and opens a tab running Claude Code in a
+-- cmd+n: a new session starts in ~/repo. The app's own New Session takes no
+-- directory, so this replaces it.
+rex.action{
+  name  = "new_session",
+  title = "New Session in ~/repo",
+  run   = function()
+    local created, err = rex.call("session.create", {
+      initial_windows = { {
+        layout = rex.layout.block{
+          flavor  = "com.superlogical.terminal.shell",
+          options = { cwd = (REPO:gsub("^~", os.getenv("HOME"))) },
+        },
+      } },
+    })
+    if created == nil then error(err, 0) end
+    pcall(rex.client.queue, "session.select", { session_id = created.session_id })
+    return { session_id = created.session_id }
+  end,
+}
+rex.bind("cmd+n", "new_session")
+
+-- Agents: the action asks for a name and opens a tab running Claude Code in a
 -- git worktree of that name, .claude/worktrees/NAME on branch worktree-NAME.
 -- An empty name lets Claude Code pick one. The worktree belongs to the main
 -- checkout of the pane's repository, even when the pane is in a subdirectory
 -- or in another worktree.
+local function git_root(cwd)
+  local r = rex.exec({ "git", "-C", cwd, "rev-parse", "--path-format=absolute", "--git-common-dir" }, { timeout = 5 })
+  if not (r and r.ok) then error("agent: " .. cwd .. " is not in a git repository", 0) end
+  local root = r.stdout:match("^(.-)/%.git%s*$")
+  return root or cwd
+end
+
 local function repo_root(block_id)
   local p, err = rex.block.call("com.superlogical.terminal", "process", { block_id = block_id })
   if p == nil then error(err, 0) end
   local cwd = (p.foreground and p.foreground.cwd) or (p.ancestors and p.ancestors[1] and p.ancestors[1].cwd)
   if cwd == nil then error("agent: can't read the pane's directory", 0) end
-  local r = rex.exec({ "git", "-C", cwd, "rev-parse", "--path-format=absolute", "--git-common-dir" }, { timeout = 5 })
-  if not (r and r.ok) then error("agent: " .. cwd .. " is not in a git repository", 0) end
-  local root = r.stdout:match("^(.-)/%.git%s*$")
-  return root or cwd
+  return git_root(cwd)
 end
 
 rex.action{
@@ -170,10 +220,10 @@ rex.action{
       },
     })
     if w == nil then error(werr, 0) end
+    show_session(ctx.session_id, w.window_id)
     return w
   end,
 }
-rex.bind("ctrl+q>t", "agent")
 
 -- Easymotion: ctrl+q s, a character, then a label. The action only takes a
 -- snapshot of the pane and opens Neovim over it in a floating layer, and

@@ -1,13 +1,26 @@
-cmd - 1 : open -a "Rex"
-cmd + shift - 1 : open -a "Simulator"
-cmd - 2 : open -a "Claude"
-cmd + shift - 2 : open -a "Grok Bot"
-cmd - 3 : open -a "Google Chrome"
-cmd - 4 : open -a "Slack"
-cmd - 5 : open -a "Postico"
-cmd - 8 : open -a "Calendar"
-cmd - 9 : open -a "Mail"
-cmd - 0 : open -a "Finder"
+fn - 1 : open -a "Rex"
+fn - 2 : open -a "Claude"
+fn - 3 : open -a "Google Chrome"
+fn - 4 : open -a "Slack"
+fn - 5 : open -a "Postico"
+fn - 6 : open -a "Simulator"
+fn - 7 : open -a "Grok Bot"
+fn - 8 : open -a "Calendar"
+fn - 9 : open -a "Mail"
+fn - 0 : open -a "Finder"
+
+# The HHKB's Fn is a hardware layer macOS never sees: Fn+1..0 arrive as
+# F1..F10, so the same apps are bound there too.
+f1 : open -a "Rex"
+f2 : open -a "Claude"
+f3 : open -a "Google Chrome"
+f4 : open -a "Slack"
+f5 : open -a "Postico"
+f6 : open -a "Simulator"
+f7 : open -a "Grok Bot"
+f8 : open -a "Calendar"
+f9 : open -a "Mail"
+f10 : open -a "Finder"
 cmd + shift - v : osascript -e 'delay 0.15' \
                             -e 'tell application "System Events" to key code 49 using command down' \
                             -e 'delay 0.25' \
