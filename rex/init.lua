@@ -24,18 +24,9 @@ rex.action{
     })
     if r == nil then error(rerr, 0) end
     if not r.reversed then return end
-    if r.session_id ~= ctx.session_id then
-      rex.client.queue("session.select", { session_id = r.session_id, window_id = r.window_id })
-      return
-    end
-    local v, verr = rex.session.view{}
-    if v == nil then error(verr, 0) end
-    for i, w in ipairs(v.windows) do
-      if w.window_id == r.window_id then
-        rex.client.queue("client.tab.goto", { index = i })
-        return
-      end
-    end
+    -- client.tab.goto counts the tabs of every session, so it can't take a
+    -- place in this session's view. session.select names the tab itself.
+    rex.client.queue("session.select", { session_id = r.session_id, window_id = r.window_id })
   end,
 }
 rex.bind("ctrl+q>ctrl+q", "last_tab")
@@ -225,7 +216,15 @@ rex.action{
       },
     })
     if w == nil then error(werr, 0) end
-    show_session(ctx.session_id, w.window_id)
+    -- A queued session.select reaches the app before it has heard of the new
+    -- tab, and does nothing. client.perform runs it after, and the tab shows.
+    -- From the CLI the caller is not the app, so fall back to the queue.
+    local shown = rex.call("client.perform", {
+      client_id = ctx.client_id,
+      action    = "session.select",
+      args      = { session_id = ctx.session_id, window_id = w.window_id },
+    })
+    if shown == nil then show_session(ctx.session_id, w.window_id) end
     return w
   end,
 }
