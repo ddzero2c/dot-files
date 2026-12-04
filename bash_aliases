@@ -9,7 +9,7 @@ alias d='docker'
 alias dc='docker-compose'
 
 alias g='git'
-__git_complete g __git_main
+[[ $- == *i* ]] && __git_complete g __git_main
 alias gist='gh gist'
 source <(gh completion --shell bash)
 

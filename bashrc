@@ -5,8 +5,12 @@ if [[ -s $HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh ]]; then
   . "$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh"
 fi
 
-bind '"\C-p": history-search-backward'
-bind '"\C-n": history-search-forward'
+# Only an interactive shell has line editing and completion. Rex runs a tab's
+# command in a login shell that is not interactive, which reads this file too.
+if [[ $- == *i* ]]; then
+  bind '"\C-p": history-search-backward'
+  bind '"\C-n": history-search-forward'
+fi
 
 [ -f ~/.bash_aliases ] && source ~/.bash_aliases
 [ -f ~/.bash_ps1 ] && source ~/.bash_ps1
