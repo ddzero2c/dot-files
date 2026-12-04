@@ -61,14 +61,24 @@ rex.bind("ctrl+q>[", "pane.copy_mode.enter")
 rex.bind("ctrl+q>w", "session.switch")
 
 -- Projects: ctrl+q o picks one and shows its session, creating the session in
--- the project's directory the first time. Add a line here for each project.
-local projects = {
-  KOCA     = "~/repo/koca",
-  PixelJam = "~/repo/Pixel-Jam",
-}
+-- the project's directory the first time. Every directory in ~/repo is a
+-- project, named after the directory.
+local REPO = "~/repo"
+
+local function list_projects()
+  local root = REPO:gsub("^~", os.getenv("HOME"))
+  local r = rex.exec({ "ls", "-1p", root }, { timeout = 5 })
+  if not (r and r.ok) then error("project: can't list " .. REPO, 0) end
+  local found = {}
+  for entry in r.stdout:gmatch("[^\n]+") do
+    local name = entry:match("^(.+)/$")
+    if name then found[name] = REPO .. "/" .. name end
+  end
+  return found
+end
 
 local function open_project(name)
-  local dir = projects[name]
+  local dir = list_projects()[name]
   if dir == nil then error("unknown project: " .. name, 0) end
   dir = dir:gsub("^~", os.getenv("HOME"))
 
@@ -107,7 +117,7 @@ rex.action{
     local name = args.name
     if name == nil then
       local items = {}
-      for label, dir in pairs(projects) do
+      for label, dir in pairs(list_projects()) do
         items[#items + 1] = { id = label, title = label, subtitle = dir, icon = "folder" }
       end
       table.sort(items, function(a, b) return a.id < b.id end)
