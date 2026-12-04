@@ -61,10 +61,10 @@ end
 rex.bind("ctrl+q>z", "pane.zoom")
 rex.bind("ctrl+q>[", "pane.copy_mode.enter")
 
--- Projects: cmd+k lists the open sessions, then every directory in ~/repo that
+-- Projects: cmd+p lists the open sessions, then every directory in ~/repo that
 -- has no session yet. Picking a session shows it; picking a directory creates
--- a session named after it, in that directory. This replaces the app's own
--- cmd+k, which lists the open sessions only.
+-- a session named after it, in that directory. The app's own cmd+k lists the
+-- open sessions only.
 local REPO = "~/repo"
 
 local function list_projects()
@@ -148,7 +148,7 @@ rex.action{
     return { session_id = id }
   end,
 }
-rex.bind("cmd+k", "project")
+rex.bind("cmd+p", "project")
 
 -- cmd+n: a new session starts in ~/repo. The app's own New Session takes no
 -- directory, so this replaces it.
