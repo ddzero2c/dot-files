@@ -51,6 +51,11 @@ rex.bind("ctrl+q>l", "pane.focus", { direction = "right" })
 -- Pane splitting (tmux defaults: prefix % and prefix ")
 rex.bind("ctrl+q>shift+5", "pane.split", { direction = "right" })
 rex.bind("ctrl+q>shift+'", "pane.split", { direction = "down" })
+-- The app splits with cmd+shift+arrows. The same on h, j, k and l.
+rex.bind("cmd+shift+h", "pane.split", { direction = "left" })
+rex.bind("cmd+shift+j", "pane.split", { direction = "down" })
+rex.bind("cmd+shift+k", "pane.split", { direction = "up" })
+rex.bind("cmd+shift+l", "pane.split", { direction = "right" })
 
 -- Tabs and panes (tmux defaults: prefix c, x, n, p, 1-9)
 rex.bind("ctrl+q>c", "client.tab.new")
