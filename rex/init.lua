@@ -224,6 +224,8 @@ rex.action{
     return w
   end,
 }
+-- cmd+shift+t: no prompt, Claude Code picks the name.
+rex.bind("cmd+shift+t", "agent", { name = "" })
 
 -- Easymotion: ctrl+q s, a character, then a label. The action only takes a
 -- snapshot of the pane and opens Neovim over it in a floating layer, and
